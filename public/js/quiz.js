@@ -4,6 +4,8 @@
   const QUIZ_SIZE = 5;
   const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
   const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const STORAGE_KEY = 'algoQuizProgress';
+  const STORAGE_VERSION = 1;
 
   class RequestError extends Error {}
 
@@ -137,6 +139,7 @@
 
   async function loadQuiz() {
     resetForNewRound();
+    clearSavedProgress();
     showView('loading');
     scrollToTop();
 
@@ -161,12 +164,87 @@
 
       showView('quiz');
       renderQuestion({ focus: false });
+      saveProgress();
     } catch (error) {
       els.errorMessage.textContent = error instanceof RequestError
         ? error.message
         : '没有连上 C++ 答题服务，请确认 algo_quiz_server.exe 正在运行。';
       showView('error');
     }
+  }
+
+  function clearSavedProgress() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // 浏览器禁用 localStorage 时不做处理。
+    }
+  }
+
+  function saveProgress() {
+    if (state.questions.length !== QUIZ_SIZE) return;
+    if (state.answers.length !== QUIZ_SIZE) return;
+    if (state.submitting || state.submitted) return;
+
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          version: STORAGE_VERSION,
+          questions: state.questions,
+          answers: state.answers,
+          currentIndex: state.currentIndex,
+        }),
+      );
+    } catch {
+      // 存储空间不足或被浏览器禁用时，不影响正常答题。
+    }
+  }
+
+  function readSavedProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+
+      const saved = JSON.parse(raw);
+      if (!saved || saved.version !== STORAGE_VERSION) return null;
+      if (!isValidQuiz({ questions: saved.questions })) return null;
+      if (!Array.isArray(saved.answers) || saved.answers.length !== QUIZ_SIZE) return null;
+      if (
+        !Number.isInteger(saved.currentIndex) ||
+        saved.currentIndex < 0 ||
+        saved.currentIndex >= QUIZ_SIZE
+      ) {
+        return null;
+      }
+
+      const answersAreValid = saved.answers.every((answer, index) => {
+        if (answer === null) return true;
+        return typeof answer === 'string' && saved.questions[index].options.includes(answer);
+      });
+      if (!answersAreValid) return null;
+
+      return saved;
+    } catch {
+      return null;
+    }
+  }
+
+  function restoreProgress() {
+    const saved = readSavedProgress();
+    if (!saved) {
+      clearSavedProgress();
+      return false;
+    }
+
+    resetForNewRound();
+    state.questions = saved.questions;
+    state.answers = saved.answers;
+    state.currentIndex = saved.currentIndex;
+
+    showView('quiz');
+    renderQuestion({ focus: false });
+    return true;
   }
 
   function createTag(text, extraClass = '') {
@@ -334,6 +412,7 @@
 
     state.currentIndex = index;
     renderQuestion({ focus });
+    saveProgress();
   }
 
   function setOptionsDisabled(disabled) {
@@ -407,6 +486,7 @@
       state.score = calculatedScore;
       state.submitted = true;
       state.submitting = false;
+      clearSavedProgress();
 
       showView('result');
       renderResult();
@@ -677,6 +757,7 @@
     updateProgress();
     updateNavigation();
     renderAnswerSheet();
+    saveProgress();
   });
 
   els.prevButton.addEventListener('click', () => {
@@ -706,5 +787,7 @@
 
   document.addEventListener('keydown', handleKeyboardShortcut);
 
-  loadQuiz();
+  if (!restoreProgress()) {
+    loadQuiz();
+  }
 })();
