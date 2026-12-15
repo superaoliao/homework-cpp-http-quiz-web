@@ -27,6 +27,7 @@
     quizProgress: document.getElementById('quizProgress'),
     progressFill: document.getElementById('progressFill'),
     answeredText: document.getElementById('answeredText'),
+    answerSheetButtons: document.getElementById('answerSheetButtons'),
     questionCard: document.getElementById('questionCard'),
     questionTags: document.getElementById('questionTags'),
     questionTitle: document.getElementById('questionTitle'),
@@ -130,6 +131,7 @@
     els.optionsList.replaceChildren();
     els.reviewList.replaceChildren();
     els.questionTags.replaceChildren();
+    els.answerSheetButtons.replaceChildren();
     resetScoreRing();
   }
 
@@ -199,6 +201,7 @@
     renderOptions(question);
     updateProgress();
     updateNavigation();
+    renderAnswerSheet();
 
     els.questionCard.classList.remove('is-entering');
     void els.questionCard.offsetWidth;
@@ -253,6 +256,34 @@
     });
 
     els.optionsList.replaceChildren(fragment);
+  }
+
+  function renderAnswerSheet() {
+    const fragment = document.createDocumentFragment();
+
+    state.questions.forEach((_, index) => {
+      const button = document.createElement('button');
+      const isCurrent = index === state.currentIndex;
+      const isAnswered = typeof state.answers[index] === 'string';
+
+      button.type = 'button';
+      button.className = 'answer-sheet-button';
+      button.dataset.index = String(index);
+      button.textContent = String(index + 1);
+      button.classList.toggle('is-current', isCurrent);
+      button.classList.toggle('is-answered', isAnswered);
+      button.setAttribute(
+        'aria-label',
+        `第 ${index + 1} 题，${isAnswered ? '已作答' : '未作答'}${isCurrent ? '，当前题目' : ''}`,
+      );
+      if (isCurrent) {
+        button.setAttribute('aria-current', 'true');
+      }
+
+      fragment.append(button);
+    });
+
+    els.answerSheetButtons.replaceChildren(fragment);
   }
 
   function answeredCount() {
@@ -596,6 +627,7 @@
 
     updateProgress();
     updateNavigation();
+    renderAnswerSheet();
   });
 
   els.prevButton.addEventListener('click', () => {
@@ -608,6 +640,16 @@
       return;
     }
     goToQuestion(state.currentIndex + 1);
+  });
+
+  els.answerSheetButtons.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-index]');
+    if (!button) return;
+
+    const index = Number(button.dataset.index);
+    if (!Number.isInteger(index)) return;
+
+    goToQuestion(index);
   });
 
   els.restartButton.addEventListener('click', loadQuiz);
