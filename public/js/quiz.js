@@ -605,6 +605,55 @@
     });
   }
 
+  function isTextEntryTarget(target) {
+    if (!(target instanceof Element)) return false;
+    if (target.isContentEditable) return true;
+    if (target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return true;
+    return target.tagName === 'INPUT' && target.type !== 'radio';
+  }
+
+  function selectOptionByIndex(index) {
+    const question = state.questions[state.currentIndex];
+    if (!question || !Number.isInteger(index)) return;
+    if (index < 0 || index >= question.options.length) return;
+
+    const input = els.optionsList.querySelectorAll('.option-input')[index];
+    if (!input || input.disabled) return;
+
+    input.focus({ preventScroll: true });
+    input.click();
+  }
+
+  function handleKeyboardShortcut(event) {
+    if (event.defaultPrevented || event.isComposing) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (els.quizView.hidden || state.submitting || state.submitted) return;
+    if (isTextEntryTarget(event.target)) return;
+
+    switch (event.key) {
+      case 'ArrowLeft':
+        event.preventDefault();
+        goToQuestion(state.currentIndex - 1);
+        break;
+
+      case 'ArrowRight':
+        event.preventDefault();
+        goToQuestion(state.currentIndex + 1);
+        break;
+
+      case '1':
+      case '2':
+      case '3':
+      case '4':
+        event.preventDefault();
+        selectOptionByIndex(Number(event.key) - 1);
+        break;
+
+      default:
+        break;
+    }
+  }
+
   els.optionsList.addEventListener('change', (event) => {
     if (state.submitting || state.submitted) return;
 
@@ -654,6 +703,8 @@
 
   els.restartButton.addEventListener('click', loadQuiz);
   els.reloadQuiz.addEventListener('click', loadQuiz);
+
+  document.addEventListener('keydown', handleKeyboardShortcut);
 
   loadQuiz();
 })();
