@@ -19,6 +19,8 @@
     submitting: false,
   };
 
+  let copyFeedbackTimer = 0;
+
   const els = {
     loadingView: document.getElementById('loadingView'),
     errorView: document.getElementById('errorView'),
@@ -53,6 +55,8 @@
     accuracyStat: document.getElementById('accuracyStat'),
     reviewList: document.getElementById('reviewList'),
     restartButton: document.getElementById('restartButton'),
+    copyResultButton: document.getElementById('copyResultButton'),
+    copyStatus: document.getElementById('copyStatus'),
   };
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -658,6 +662,7 @@
   }
 
   function renderResult() {
+    resetCopyFeedback();
     const total = state.questions.length;
     const score = state.score;
     const wrong = total - score;
@@ -683,6 +688,35 @@
         );
       });
     });
+  }
+
+  function resetCopyFeedback() {
+    window.clearTimeout(copyFeedbackTimer);
+    els.copyResultButton.textContent = '复制成绩';
+    els.copyStatus.textContent = '';
+  }
+
+  function showCopyFeedback(text, status) {
+    window.clearTimeout(copyFeedbackTimer);
+    els.copyResultButton.textContent = text;
+    els.copyStatus.textContent = status;
+    copyFeedbackTimer = window.setTimeout(resetCopyFeedback, 2000);
+  }
+
+  async function copyResult() {
+    const text = `我答对 ${state.score}/${state.questions.length}`;
+
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+      showCopyFeedback('复制失败', '当前浏览器不支持自动复制，请检查浏览器设置。');
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(text);
+      showCopyFeedback('已复制 ✓', `已复制：${text}`);
+    } catch {
+      showCopyFeedback('复制失败', '复制失败，请检查浏览器剪贴板权限后重试。');
+    }
   }
 
   function isTextEntryTarget(target) {
@@ -784,6 +818,7 @@
 
   els.restartButton.addEventListener('click', loadQuiz);
   els.reloadQuiz.addEventListener('click', loadQuiz);
+  els.copyResultButton.addEventListener('click', copyResult);
 
   document.addEventListener('keydown', handleKeyboardShortcut);
 
