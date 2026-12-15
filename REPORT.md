@@ -7,21 +7,21 @@
 ### 1. 我做了什么？
 - **改动目标**：
   1. 给答题页加了答题卡，能直接跳题、已答的题号变绿
-  2. 键盘快捷键：`←` / `→` 切题，`1`~`4` 直接选 A~D
+  2. 键盘快捷键：`←` / `→` 切题，`1`~`4` 直接选 A ~ D
   3. 把 5 个答案和当前题号存进 `localStorage`，重进页面还原
   4. 结果页增加一键复制成绩按钮
 
 - **修改前后效果对比**：
 
-#### 	前：![](https://gitee.com/superaoliao/frist/raw/master/image/cpp-http-quiz-questionb.png)
+#### 	前：![logo](photo(before)/cpp-http-quiz-questionb.png)
 
-![](https://gitee.com/superaoliao/frist/raw/master/image/cpp-http-quiz-endb.png)
+![logo](photo(before)/cpp-http-quiz-endb.png)
 
 #### 	后：
 
-![](https://gitee.com/superaoliao/frist/raw/master/image/cpp-http-quiz-questiona.png)
+![logo](photo(after)/cpp-http-quiz-questiona.png)
 
-![](https://gitee.com/superaoliao/frist/raw/master/image/cpp-http-quiz-enda.png)
+![logo](photo(after)/cpp-http-quiz-enda.png)
 
 ### 2. AI 做了什么？我做了什么？
 
